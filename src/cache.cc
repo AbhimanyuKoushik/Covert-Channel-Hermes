@@ -1037,7 +1037,7 @@ void CACHE::handle_read()
                                 // @RBERA: if this is a data load missing LLC, then:
                                 // 1. Monitor the position of the load in ROB
                                 // 2. Send signal to LQ and ROB about this miss
-                                if(rq_entry.is_data && rq_entry.type == LOAD)
+                                if (cache_type == IS_LLC && rq_entry.is_data && rq_entry.type == LOAD)
                                 {
                                     if(rq_entry.rob_position < 0 || rq_entry.rob_position >= ROB_SIZE)
                                     {
@@ -2483,7 +2483,6 @@ hit_where_t CACHE::assign_hit_where(uint8_t cache_type, uint32_t where_in_cache)
 void CACHE::send_signal_to_core(uint32_t cpu, PACKET packet)
 {
     uint32_t lq_index = packet.lq_index;
-    // uint32_t source_index = ooo_cpu[cpu].get_source_index_from_rob(rob_index, lq_index);
 
 #ifdef SANITY_CHECK
     uint32_t rob_index = packet.rob_index;
@@ -2496,14 +2495,19 @@ void CACHE::send_signal_to_core(uint32_t cpu, PACKET packet)
     }
 #endif
 
-    ooo_cpu[cpu].LQ.entry[lq_index].went_offchip = 1; // mark in LQ
+    // Check if the LQ entry still belongs to the same instruction
+    if (ooo_cpu[cpu].LQ.entry[lq_index].instr_id == packet.instr_id) {
+        ooo_cpu[cpu].LQ.entry[lq_index].went_offchip = 1; // mark in LQ
+    }
 
     // send signal to all merged loads too
     if (knob::offchip_pred_mark_merged_load)
     {
         ITERATE_SET(merged, packet.lq_index_depend_on_me, ooo_cpu[cpu].LQ.SIZE)
         {
-            ooo_cpu[cpu].LQ.entry[merged].went_offchip = 1;
+            if ((ooo_cpu[cpu].LQ.entry[merged].physical_address >> LOG2_BLOCK_SIZE) == (packet.address >> LOG2_BLOCK_SIZE)) {
+                ooo_cpu[cpu].LQ.entry[merged].went_offchip = 1;
+            }
         }
     }
 }

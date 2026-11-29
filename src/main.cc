@@ -1511,6 +1511,8 @@ int main(int argc, char** argv)
 //                 << "Core_" << i << "_cycles " << current_core_cycle[i] - ooo_cpu[i].begin_sim_cycle << endl
 //                 << endl;
 
+//  To make the latency difference visibly cross the decision boundary on the graph (showing ~372 cycles in Baseline vs ~221 cycles in Active), the threshold simply needs to
+//  match the primed baseline (e.g. threshold = -1 or threshold = 0).
 // #ifndef CRC2_COMPILE
 //             print_sim_stats(i, &ooo_cpu[i].L1D);
 //             print_sim_stats(i, &ooo_cpu[i].L1I);

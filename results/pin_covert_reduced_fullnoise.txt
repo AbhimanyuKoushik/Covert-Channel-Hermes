@@ -1,0 +1,20 @@
+========================================================================
+         POPET Side-Channel Triple-Log Evaluation Results
+========================================================================
+Calibrated Threshold   : 322.0000 cycles
+Baseline vs Active BER : Predictor=50.0000%, Latency=25.0000%
+------------------------------------------------------------------------
+1. MIXED BITSTREAM RECONSTRUCTION
+   Rounds Evaluated    : 20
+   Expected Secret     : 10110010111001010100
+   Predictor Decoded   : 00000000000000000000
+   Latency Decoded     : 10010110111011011100
+------------------------------------------------------------------------
+2. ACCURACY & ERROR RATES
+   Predictor Stream BER: 50.0000% (10 / 20 errors)
+   Latency Stream BER  : 20.0000% (4 / 20 errors)
+------------------------------------------------------------------------
+3. LATENCY DISTRIBUTIONS
+   Baseline (All 0s)   : Median=322.0000 Mean=322.0000 StDev=51.2989
+   Active   (All 1s)   : Median=272.0000 Mean=272.0000 StDev=0.0000 
+========================================================================

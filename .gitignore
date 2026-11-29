@@ -21,3 +21,8 @@ obj/
 tools/gen_fwd_reuse
 tools/optcache_driver
 tracer/obj-intel64/
+
+# Experiment run outputs (regenerable; kept on disk, out of git)
+*.log
+logs/sweep_results_64bit/
+experiments/pin_stages/**/results/

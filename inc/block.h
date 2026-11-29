@@ -562,7 +562,8 @@ class LSQ_ENTRY {
              virtual_address,
              physical_address,
              ip,
-             event_cycle;
+             event_cycle,
+             dispatch_cycle;
 
     uint32_t rob_index, 
              data_index, 
@@ -590,6 +591,7 @@ class LSQ_ENTRY {
         physical_address = 0;
         ip = 0;
         event_cycle = 0;
+        dispatch_cycle = 0;
 
         rob_index = 0;
         data_index = 0;

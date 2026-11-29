@@ -3,6 +3,7 @@
 #include <assert.h>
 #include "perc_pred.h"
 #include "ooo_cpu.h"
+#include <iostream>
 
 #if 0
 #define MYLOG(cond, ...)                                        \
@@ -116,21 +117,32 @@ void perceptron_pred_t::reset_stats()
     bzero(&stats, sizeof(stats));
 }
 
-void perceptron_pred_t::predict(state_info_t *state, bool &prediction, float &perc_weight_sum)
+void perceptron_pred_t::predict(state_info_t *state, bool &prediction, float &perc_weight_sum, std::vector<uint32_t> &indices_out)
 {
     stats.predict.called++;
-    vector<uint32_t> weight_indices = generate_indices_from_state(state);
-    assert(weight_indices.size() == num_features);
+
+    // weight_indices = indices_out
+    indices_out = generate_indices_from_state(state);
+    assert(indices_out.size() == num_features);
 
     float cummulative_weight = 0.0;
     for(uint32_t feature = 0; feature < num_features; ++feature)
     {
-        assert(weight_indices[feature] < weights[feature].size);
-        cummulative_weight += weights[feature].array[weight_indices[feature]]; // sum up all feature weights
+        assert(indices_out[feature] < weights[feature].size);
+
+        cummulative_weight += weights[feature].array[indices_out[feature]];
+
+        if (state->pc == 0x400000) {
+            std::cerr
+                << "[PRED_FEATURE] "
+                << "feature=" << feature
+                << " index=" << indices_out[feature]
+                << " weight=" << weights[feature].array[indices_out[feature]]
+                << "\n";
+        }
     }
     perc_weight_sum = cummulative_weight;
 
-    // simple binary activation
     prediction = (cummulative_weight >= activation_threshold) ? true : false;
 
     if(prediction)
@@ -147,6 +159,12 @@ void perceptron_pred_t::train(state_info_t *state, float perc_weight_sum, bool p
 
     vector<uint32_t> weight_indices = generate_indices_from_state(state);
     assert(weight_indices.size() == num_features);
+    printf("[TRAIN] pc=0x%lx addr=0x%lx sum=%.2f pred=%u actual=%u\n",
+           state->pc,
+           state->vaddr,
+           perc_weight_sum,
+           (uint32_t)pred_output,
+           (uint32_t)true_output);
 
     if(true_output == true)
     {
@@ -206,9 +224,14 @@ void perceptron_pred_t::incr_weights(vector<uint32_t> weight_indices)
     {
         if((weights[feature].array[weight_indices[feature]] + pos_weight_delta) <= max_weight)
         {
-            MYLOG(warmup_complete[cpu], "feature %s index %d old_weight %f", feature_names[activated_features[feature]].c_str(), weight_indices[feature], weights[feature].array[weight_indices[feature]]);
+            printf("[TRAIN_UPDATE] dir=INC feature=%u name=%s index=%u old=%f new=%f\n",
+                   feature,
+                   feature_names[activated_features[feature]].c_str(),
+                   weight_indices[feature],
+                   weights[feature].array[weight_indices[feature]],
+                   weights[feature].array[weight_indices[feature]] + pos_weight_delta);
+
             weights[feature].array[weight_indices[feature]] += pos_weight_delta;
-            MYLOG(warmup_complete[cpu], "feature %s index %d new_weight %f", feature_names[activated_features[feature]].c_str(), weight_indices[feature], weights[feature].array[weight_indices[feature]]);
             stats.weight.incr_done[activated_features[feature]]++;
         }
         else
@@ -225,9 +248,14 @@ void perceptron_pred_t::decr_weights(vector<uint32_t> weight_indices)
     {
         if((weights[feature].array[weight_indices[feature]] - neg_weight_delta) >= min_weight)
         {
-            MYLOG(warmup_complete[cpu], "feature %s index %d old_weight %f", feature_names[activated_features[feature]].c_str(), weight_indices[feature], weights[feature].array[weight_indices[feature]]);
+            printf("[TRAIN_UPDATE] dir=DEC feature=%u name=%s index=%u old=%f new=%f\n",
+                   feature,
+                   feature_names[activated_features[feature]].c_str(),
+                   weight_indices[feature],
+                   weights[feature].array[weight_indices[feature]],
+                   weights[feature].array[weight_indices[feature]] - neg_weight_delta);
+
             weights[feature].array[weight_indices[feature]] -= neg_weight_delta;
-            MYLOG(warmup_complete[cpu], "feature %s index %d new_weight %f", feature_names[activated_features[feature]].c_str(), weight_indices[feature], weights[feature].array[weight_indices[feature]]);
             stats.weight.decr_done[activated_features[feature]]++;
         }
         else

@@ -5,6 +5,9 @@
  */
 
 #include "pin.H"
+// PIN 3.28 marks INS_MemoryReadSize deprecated; this tracer targets 3.11. The
+// call is still valid, so silence the deprecation (makefile uses -Werror).
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 #include <iostream>
 #include <fstream>
 #include <stdlib.h>

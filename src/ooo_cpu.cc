@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "ooo_cpu.h"
 #include "set.h"
+#include "offchip_pred_perc.h"
 
 #if 0
 #       define LOCKED(...) {fflush(stdout); __VA_ARGS__; fflush(stdout);}
@@ -1351,6 +1352,8 @@ void O3_CPU::add_load_queue(uint32_t rob_index, uint32_t data_index)
     LQ.entry[lq_index].asid[0] = ROB.entry[rob_index].asid[0];
     LQ.entry[lq_index].asid[1] = ROB.entry[rob_index].asid[1];
     LQ.entry[lq_index].event_cycle = current_core_cycle[cpu] + SCHEDULING_LATENCY;
+    LQ.entry[lq_index].dispatch_cycle = current_core_cycle[cpu];
+    LQ.entry[lq_index].went_offchip = 0;
     LQ.entry[lq_index].went_offchip_pred = offchip_pred->predict(&ROB.entry[rob_index], data_index, &LQ.entry[lq_index]);
     LQ.occupancy++;
 
@@ -2676,6 +2679,25 @@ void O3_CPU::offchip_pred_stats_and_train(uint32_t lq_index)
         stats.offchip_pred.false_neg++;
     }
 
+    uint64_t latency = current_core_cycle[cpu] - LQ.entry[lq_index].dispatch_cycle;
+    ocp_perc_feature_t *feature = (ocp_perc_feature_t*)LQ.entry[lq_index].ocp_feature;
+
+    if (feature != nullptr) {
+        float margin = feature->activation_threshold - feature->perc_weight_sum;
+        printf("[PERC_LOG] cycle=%lu cpu=%u pc=0x%lx addr=0x%lx sum=%.2f thresh=%.2f margin=%.2f pred=%u actual=%u latency=%lu\n", 
+                current_core_cycle[cpu], 
+                cpu, 
+                LQ.entry[lq_index].ip, 
+                LQ.entry[lq_index].virtual_address,
+                feature->perc_weight_sum,
+                feature->activation_threshold, 
+                margin, 
+                (uint32_t)LQ.entry[lq_index].went_offchip_pred,
+                (uint32_t)LQ.entry[lq_index].went_offchip,
+                latency
+            );
+    }
+
     // training
     uint32_t rob_index = LQ.entry[lq_index].rob_index;
     int32_t data_index = -1;
@@ -2688,7 +2710,10 @@ void O3_CPU::offchip_pred_stats_and_train(uint32_t lq_index)
         }
     }
     assert(data_index != -1);
-    offchip_pred->train(&ROB.entry[rob_index], (uint32_t)data_index, &LQ.entry[lq_index]);
+
+        offchip_pred->train(&ROB.entry[rob_index],
+                            (uint32_t)data_index,
+                            &LQ.entry[lq_index]);
 }
 
 void O3_CPU::issue_ddrp_request(uint32_t lq_index, uint32_t call_type)
@@ -2734,6 +2759,16 @@ void O3_CPU::issue_ddrp_request(uint32_t lq_index, uint32_t call_type)
     cout << " full_addr: " << data_packet.full_addr << dec;
     cout << " current: " << current_core_cycle[data_packet.cpu] << " event: " << data_packet.event_cycle << endl;});
 
+    if(warmup_complete[data_packet.cpu]) {
+        cout << "[DDRP_ISSUE]"
+             << " cycle=" << current_core_cycle[data_packet.cpu]
+             << " cpu=" << data_packet.cpu
+             << " instr_id=" << data_packet.instr_id
+             << " pc=0x" << hex << data_packet.ip
+             << " addr=0x" << data_packet.full_addr
+             << " line=0x" << data_packet.address
+             << dec << endl;
+    }
     dram_controller->add_rq(&data_packet);
     stats.ddrp.issued[call_type]++;
 }

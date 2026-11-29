@@ -1,6 +1,7 @@
 #include <assert.h>
 #include "perc_pred.h"
 #include "util.h"
+#include <iostream>
 
 using namespace perc;
 
@@ -139,11 +140,33 @@ uint32_t process_PC_CLDWordOffset(state_info_t *state, uint64_t metadata, int32_
     return (val % weight_array_size);
 }
 
+/*
 uint32_t process_LastNLoadPCs(state_info_t *state, uint64_t metadata, int32_t hash_type, uint32_t weight_array_size)
 {
     uint32_t folded_pc = folded_xor(state->last_n_load_pc_sig, 2);
     uint32_t hashed_val = HashZoo::getHash((uint32_t)hash_type, folded_pc);
     return (hashed_val % weight_array_size);
+}
+*/
+
+uint32_t process_LastNLoadPCs(state_info_t *state, uint64_t metadata,
+                               int32_t hash_type, uint32_t weight_array_size)
+{
+    uint32_t folded_pc = folded_xor(state->last_n_load_pc_sig, 2);
+    uint32_t hashed_val = HashZoo::getHash((uint32_t)hash_type, folded_pc);
+    uint32_t index = hashed_val % weight_array_size;
+
+    if (state->pc == 0x400000) {
+        std::cerr
+            << "[LASTNLOAD] "
+            << "pc=0x" << std::hex << state->pc
+            << " sig=0x" << state->last_n_load_pc_sig
+            << " folded=0x" << folded_pc
+            << " index=" << std::dec << index
+            << "\n";
+    }
+
+    return index;
 }
 
 uint32_t process_LastNPCs(state_info_t *state, uint64_t metadata, int32_t hash_type, uint32_t weight_array_size)

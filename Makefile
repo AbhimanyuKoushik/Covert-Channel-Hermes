@@ -8,7 +8,7 @@ inc = inc
 
 debug = 0
 
-CFlags = -Wall -O3 -std=c++11 -D_DEFAULT_SOURCE -I./libbf/
+CFlags = -Wall -O3 -std=c++11 -D_DEFAULT_SOURCE -I./libbf/ -include cstdint
 LDFlags = ./libbf/build/lib/libbf.a -lz
 libs = 
 libDir =

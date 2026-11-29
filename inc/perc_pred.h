@@ -143,7 +143,8 @@ class perceptron_pred_t
         void set_cpu(int _cpu) {cpu = _cpu;}
         int get_cpu(){return cpu;}
 
-        void predict(state_info_t *state, bool &prediction, float &perc_weight_sum);
+        void predict(state_info_t *state, bool &prediction, float &perc_weight_sum, std::vector<uint32_t> &indices_out);
+
         void train(state_info_t *state, float perc_weight_sum, bool pred_output, bool true_output);
 
         inline void set_activation_threshold(float act_thresh) {activation_threshold = act_thresh;}

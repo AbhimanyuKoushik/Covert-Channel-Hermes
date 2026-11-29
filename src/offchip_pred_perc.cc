@@ -144,9 +144,10 @@ bool OffchipPredPerc::predict(ooo_model_instr *arch_instr, uint32_t data_index, 
     state_info_t *info = get_state(arch_instr, data_index, lq_entry);
     float perc_weight_sum = 0.0;
     bool prediction = false;
+    std::vector<uint32_t> weight_indices;
 
     // get prediction
-    perc_pred->predict(info, prediction, perc_weight_sum);
+    perc_pred->predict(info, prediction, perc_weight_sum, weight_indices);
 
     // save all necessary data that would 
     // later be required for training in LQ entry
@@ -154,6 +155,10 @@ bool OffchipPredPerc::predict(ooo_model_instr *arch_instr, uint32_t data_index, 
     feature->info = info;
     feature->perc_weight_sum = perc_weight_sum;
     lq_entry->ocp_feature = feature;
+
+    // Register the hashed weight indices and the activation threshold
+    feature->activation_threshold = perc_pred->get_activation_threshold();
+    feature->weight_indices = weight_indices;
 
     stats.predict.called++;
     stats.predict.outcome[prediction]++;

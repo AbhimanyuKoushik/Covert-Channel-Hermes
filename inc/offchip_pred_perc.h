@@ -17,6 +17,10 @@ public:
     state_info_t *info;
     float perc_weight_sum;
 
+    float activation_threshold;
+    // hashed weight indices
+    std::vector<uint32_t> weight_indices;
+
     ocp_perc_feature_t()
     {
         info = NULL;

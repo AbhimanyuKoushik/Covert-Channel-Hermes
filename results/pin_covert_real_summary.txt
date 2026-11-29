@@ -1,0 +1,41 @@
+===========================================================================
+REAL-COMPILED COVERT CHANNEL ON THE REAL HERMES CONFIG (5,8,9,11,16, theta=-17)
+===========================================================================
+Program : experiments/pin_covert/covert_channel_real.cpp (gcc -O0 -no-pie)
+          priming + vary_pc (64 distinct load PCs), memory-free asm settle.
+Trace   : Intel PIN -> ChampSim, config/ocp_hermes.ini (upstream Hermes config).
+Decode  : scripts/evaluate_slot_selection.py (priming -> slot-selection), repeat=3.
+
+IMPORTANT BUG FIXED DURING THIS RUN
+  champsim_tracer.cpp opens its output file in APPEND mode ("ab"). The run
+  scripts now `rm -f` the raw trace before each PIN run; without that, repeated
+  traces ACCUMULATE into one file (we saw a 13x-inflated trace, each probe
+  logged 12x). All numbers below are from clean single traces.
+
+CLEAN PRIME SWEEP (predictor-bit channel)
+  prime   idle_baseline   usable/60   pred BER
+    4        -5             5           0%        (few slots, perfect)
+    8       -13            18          28.6%
+   12       -12            12          20.0%
+   16       -12            10-12       0-22%      (3 runs: 0%, 22%, 22%)
+   24       -13            15          15.4%
+  Latency channel: unreliable on the real config (~26-43% BER) -- real DRAM
+  timing noise swamps it; the predictor bit is the usable observable.
+
+VERDICT
+  The covert channel WORKS on the real Hermes predictor, in REAL COMPILED CODE,
+  via the predictor bit, at REDUCED/MARGINAL capacity (~0.17 bit/slot; ~10-12 of
+  60 slots usable; pred BER 0-22% run to run). It is recovered by priming +
+  slot-selection, exactly the Part V machinery.
+
+  WHY reduced: the baseline floors at ~-12 (above theta=-17) because of the
+  training-saturation band -- priming cannot push the median below -17. Only the
+  slots that feature 16 (LastNLoadPCs) variance happens to push across -17 leak.
+  Real compiled code adds MORE feature-16 noise (indirect calls, branches) than
+  the synthetic generator, so it is HARDER here than the synthetic ~0.52 bit/slot
+  -- i.e. the real config under realistic execution is even more self-hardening.
+
+  This both (a) confirms the attack transfers to Hermes-as-proposed under real
+  compiled instructions, and (b) quantifies that the design's own features
+  (history hashing + training saturation) hold the leak to marginal capacity.
+===========================================================================

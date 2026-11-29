@@ -8,6 +8,12 @@
   </h3>
 </p>
 
+> **⚠️ Research fork.** This is a fork of [CMU-SAFARI/Hermes](https://github.com/CMU-SAFARI/Hermes)
+> (MIT, SAFARI Research Group) that extends the framework to study microarchitectural
+> **covert channels** for academic and educational purposes. All attack/analysis code runs
+> **inside the ChampSim simulator** and targets no real system. For security research and
+> education only — see [`NOTICE.md`](NOTICE.md).
+
 <p align="center">
     <a href="https://github.com/CMU-SAFARI/Hermes/blob/master/LICENSE">
         <img alt="GitHub" src="https://img.shields.io/badge/License-MIT-yellow.svg">
